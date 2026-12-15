@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+.ruff_cache/
+
+.env
+*.db
+
+storage/delivery_proofs/*
+!storage/delivery_proofs/.gitkeep
+
+.idea/
+.vscode/
