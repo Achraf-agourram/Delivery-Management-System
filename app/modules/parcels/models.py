@@ -55,6 +55,7 @@ class Parcel(Base):
             ParcelStatus,
             name="parcel_status_values",
             native_enum=False,
+            create_constraint=True,
             values_callable=lambda enum: [item.value for item in enum]
         ),
         nullable=False,
@@ -66,6 +67,7 @@ class Parcel(Base):
             ParcelPriority,
             name="parcel_priority_values",
             native_enum=False,
+            create_constraint=True,
             values_callable=lambda enum: [item.value for item in enum]
         ),
         nullable=False,

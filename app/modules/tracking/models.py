@@ -27,6 +27,7 @@ class TrackingEvent(Base):
             ParcelStatus,
             name="tracking_status_values",
             native_enum=False,
+            create_constraint=True,
             values_callable=lambda enum: [item.value for item in enum]
         ),
         nullable=False
