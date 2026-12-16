@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from decimal import Decimal
 
 from sqlalchemy import (
     CheckConstraint,
@@ -44,7 +45,7 @@ class Parcel(Base):
 
     description: Mapped[str] = mapped_column(Text, nullable=False)
 
-    weight: Mapped[float] = mapped_column(
+    weight: Mapped[Decimal] = mapped_column(
         Numeric(10, 2),
         nullable=False
     )
