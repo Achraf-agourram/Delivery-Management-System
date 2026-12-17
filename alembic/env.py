@@ -6,12 +6,7 @@ from sqlalchemy import create_engine, pool
 from app.core.config import settings
 from app.db.base import Base
 
-import app.modules.clients.models as _clients_models
-import app.modules.recipients.models as _recipients_models
-import app.modules.couriers.models as _couriers_models
-import app.modules.zones.models as _zones_models
-import app.modules.parcels.models as _parcels_models
-import app.modules.tracking.models as _tracking_models
+from app.db.models import *
 
 
 config = context.config
