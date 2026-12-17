@@ -67,3 +67,12 @@ class CourierService(BaseService[Courier]):
             )
 
         super().delete(courier_id)
+
+    def search(
+        self,
+        keyword: str,
+        zone_id: int | None = None,
+        skip: int = 0,
+        limit: int = 20
+    ):
+        return self.repository.search(keyword, zone_id, skip, limit)
