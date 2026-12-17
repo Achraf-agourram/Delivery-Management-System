@@ -23,3 +23,6 @@ class RecipientService(BaseService[Recipient]):
             )
 
         super().delete(recipient_id)
+
+    def search(self, keyword: str, skip: int = 0, limit: int = 20):
+        return self.repository.search(keyword, skip, limit)
