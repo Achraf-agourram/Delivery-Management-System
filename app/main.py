@@ -1,13 +1,18 @@
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from app.core.exceptions import AppError
 import app.db.models
+
+from app.api.v1.router import api_router
+from app.core.exceptions import AppError
 
 
 app = FastAPI(
     title="Delivery Management API",
-    description="API for managing clients, parcels, couriers and deliveries.",
+    description=(
+        "REST API for managing clients, recipients, "
+        "parcels, couriers, zones and deliveries."
+    ),
     version="1.0.0"
 )
 
@@ -19,7 +24,19 @@ async def app_exception_handler(
 ):
     return JSONResponse(
         status_code=exc.status_code,
-        content={
-            "detail": exc.message
-        }
+        content={"detail": exc.message}
     )
+
+
+@app.get("/", tags=["Health"])
+def root():
+    return {
+        "message": "Delivery Management API is running",
+        "version": "1.0.0"
+    }
+
+
+app.include_router(
+    api_router,
+    prefix="/api/v1"
+)
