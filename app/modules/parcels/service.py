@@ -273,3 +273,20 @@ class ParcelService:
         self._get_parcel(parcel_id)
 
         return self.tracking.get_by_parcel_id(parcel_id)
+
+    def get_public_status(self, parcel_id: int):
+        parcel = self._get_parcel(parcel_id)
+
+        latest_event = self.tracking.get_latest_by_parcel_id(
+            parcel.id
+        )
+
+        return {
+            "status": parcel.status,
+            "last_updated_at": (
+                latest_event.changed_at
+                if latest_event
+                else parcel.created_at
+            ),
+            "destination_city": parcel.destination_city
+        }

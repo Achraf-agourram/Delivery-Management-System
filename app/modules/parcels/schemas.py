@@ -2,6 +2,7 @@ from datetime import datetime
 from decimal import Decimal
 
 from pydantic import Field
+from pydantic import BaseModel
 
 from app.common.schemas import BaseSchema, ORMResponse
 from app.modules.parcels.enums import ParcelStatus, ParcelPriority
@@ -58,3 +59,8 @@ class ParcelResponse(ORMResponse):
     recipient_id: int
     courier_id: int | None
     zone_id: int
+
+class PublicParcelStatusResponse(BaseModel):
+    status: ParcelStatus
+    last_updated_at: datetime
+    destination_city: str
