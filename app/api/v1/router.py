@@ -1,4 +1,9 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
+
+from app.common.dependencies import get_current_user
+
+from app.modules.auth.router import router as auth_router
+from app.modules.public.router import router as public_router
 
 from app.modules.clients.router import router as clients_router
 from app.modules.recipients.router import router as recipients_router
@@ -10,9 +15,17 @@ from app.modules.tracking.router import router as tracking_router
 
 api_router = APIRouter()
 
-api_router.include_router(clients_router)
-api_router.include_router(recipients_router)
-api_router.include_router(couriers_router)
-api_router.include_router(zones_router)
-api_router.include_router(parcels_router)
-api_router.include_router(tracking_router)
+protected_router = APIRouter(
+    dependencies=[Depends(get_current_user)]
+)
+
+protected_router.include_router(clients_router)
+protected_router.include_router(recipients_router)
+protected_router.include_router(couriers_router)
+protected_router.include_router(zones_router)
+protected_router.include_router(parcels_router)
+protected_router.include_router(tracking_router)
+
+api_router.include_router(auth_router)
+api_router.include_router(public_router)
+api_router.include_router(protected_router)
