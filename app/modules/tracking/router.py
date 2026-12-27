@@ -5,6 +5,10 @@ from app.db.session import get_db
 from app.modules.tracking.service import TrackingService
 from app.modules.tracking.schemas import TrackingEventResponse
 
+from app.common.dependencies import require_roles
+from app.modules.auth.enums import UserRole
+from app.modules.auth.models import User
+
 
 router = APIRouter(
     prefix="/tracking",
@@ -24,7 +28,14 @@ def get_service(
 )
 def get_tracking_history(
     tracking_number: str,
-    service: TrackingService = Depends(get_service)
+    service: TrackingService = Depends(get_service),
+    current_user: User = Depends(
+        require_roles(
+            UserRole.GESTIONNAIRE,
+            UserRole.LIVREUR,
+            UserRole.CLIENT_EXPEDITEUR
+        )
+    )
 ):
     return service.get_history_by_tracking_number(tracking_number)
 
@@ -35,6 +46,13 @@ def get_tracking_history(
 )
 def get_tracking_history_by_parcel(
     parcel_id: int,
-    service: TrackingService = Depends(get_service)
+    service: TrackingService = Depends(get_service),
+    current_user: User = Depends(
+        require_roles(
+            UserRole.GESTIONNAIRE,
+            UserRole.LIVREUR,
+            UserRole.CLIENT_EXPEDITEUR
+        )
+    )
 ):
-    return service.get_parcel_history(parcel_id)
+    return service.get_parcel_history(parcel_id, current_user)
