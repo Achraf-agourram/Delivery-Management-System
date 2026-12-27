@@ -5,6 +5,10 @@ import app.db.models
 
 from app.api.v1.router import api_router
 from app.core.exceptions import AppError
+from fastapi import Depends
+
+from app.common.dependencies import get_current_user
+from app.modules.auth.models import User
 
 
 app = FastAPI(
@@ -29,10 +33,12 @@ async def app_exception_handler(
 
 
 @app.get("/", tags=["Health"])
-def root():
+def root(
+    current_user: User = Depends(get_current_user)
+):
     return {
         "message": "Delivery Management API is running",
-        "version": "1.0.0"
+        "user": current_user.email
     }
 
 
