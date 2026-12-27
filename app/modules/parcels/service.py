@@ -22,6 +22,10 @@ from app.modules.parcels.schemas import (
 )
 from app.modules.tracking.repository import TrackingRepository
 
+from app.core.exceptions import ForbiddenError
+from app.modules.auth.enums import UserRole
+from app.modules.auth.models import User
+
 
 class ParcelService:
 
@@ -67,7 +71,7 @@ class ParcelService:
     def _generate_tracking_number(self) -> str:
         return f"DLV-{secrets.token_hex(6).upper()}"
 
-    def create(self, payload: ParcelCreate) -> Parcel:
+    def create(self, payload: ParcelCreate, sender_id: int) -> Parcel:
         if self.clients.get_by_id(payload.sender_id) is None:
             raise NotFoundError("Sender not found")
 
@@ -78,6 +82,7 @@ class ParcelService:
             raise NotFoundError("Delivery zone not found")
 
         data = payload.model_dump()
+        data["sender_id"] = sender_id
 
         data["tracking_number"] = self._generate_tracking_number()
         data["status"] = ParcelStatus.CREATED
@@ -121,7 +126,28 @@ class ParcelService:
 
         return parcel
 
-    def get_filtered(self, **filters):
+    def get_filtered(
+        self,
+        user: User,
+        **filters
+    ):
+
+        if user.role == UserRole.CLIENT_EXPEDITEUR:
+
+            if user.client is None:
+                raise ForbiddenError("Client profile not found")
+
+            filters.pop("sender_id", None)
+            filters["sender_id"] = user.client.id
+
+        elif user.role == UserRole.LIVREUR:
+
+            if user.courier is None:
+                raise ForbiddenError("Courier profile not found")
+
+            filters.pop("courier_id", None)
+            filters["courier_id"] = user.courier.id
+
         return self.parcels.get_filtered(**filters)
 
     def update(
@@ -157,8 +183,14 @@ class ParcelService:
     def assign_courier(
         self,
         parcel_id: int,
-        courier_id: int
+        courier_id: int,
+        user: User
     ) -> Parcel:
+
+        if user.role != UserRole.GESTIONNAIRE:
+            raise ForbiddenError(
+                "Only managers can assign couriers"
+            )
 
         parcel = self._get_parcel(parcel_id)
 
@@ -196,8 +228,20 @@ class ParcelService:
         self,
         parcel_id: int,
         new_status: ParcelStatus,
+        user: User,
         comment: str | None = None
     ) -> Parcel:
+
+        if user.role == UserRole.LIVREUR:
+            if user.courier is None or parcel.courier_id != user.courier.id:
+                raise ForbiddenError(
+                    "You can only update parcels assigned to you"
+                )
+
+        elif user.role != UserRole.GESTIONNAIRE:
+            raise ForbiddenError(
+                "You cannot update parcel statuses"
+            )
 
         parcel = self._get_parcel(parcel_id)
 
@@ -239,8 +283,20 @@ class ParcelService:
     def set_delivery_proof(
         self,
         parcel_id: int,
-        proof_path: str
+        proof_path: str,
+        user: User
     ) -> Parcel:
+
+        if user.role == UserRole.LIVREUR:
+            if user.courier is None or parcel.courier_id != user.courier.id:
+                raise ForbiddenError(
+                    "You can only upload proof for your assigned parcels"
+                )
+
+        elif user.role != UserRole.GESTIONNAIRE:
+            raise ForbiddenError(
+                "You cannot upload delivery proof"
+            )
 
         parcel = self._get_parcel(parcel_id)
 
@@ -290,3 +346,36 @@ class ParcelService:
             ),
             "destination_city": parcel.destination_city
         }
+
+    def _check_parcel_access(
+        self,
+        parcel: Parcel,
+        user: User
+    ) -> None:
+
+        if user.role == UserRole.GESTIONNAIRE:
+            return
+
+        if user.role == UserRole.CLIENT_EXPEDITEUR:
+            if user.client is not None and parcel.sender_id == user.client.id:
+                return
+
+        if user.role == UserRole.LIVREUR:
+            if user.courier is not None and parcel.courier_id == user.courier.id:
+                return
+
+        raise ForbiddenError(
+            "You do not have access to this parcel"
+        )
+
+    def get_for_user(
+        self,
+        parcel_id: int,
+        user: User
+    ) -> Parcel:
+
+        parcel = self._get_parcel(parcel_id)
+
+        self._check_parcel_access(parcel, user)
+
+        return parcel
