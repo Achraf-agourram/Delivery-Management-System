@@ -10,6 +10,14 @@ from app.modules.couriers.repository import CourierRepository
 from app.modules.couriers.schemas import CourierCreate, CourierUpdate
 from app.modules.zones.repository import ZoneRepository
 
+from sqlalchemy.exc import IntegrityError
+
+from app.core.exceptions import ConflictError
+from app.core.security import hash_password
+
+from app.modules.auth.enums import UserRole
+from app.modules.auth.models import User
+from app.modules.auth.repository import UserRepository
 
 class CourierService(BaseService[Courier]):
 
@@ -19,13 +27,60 @@ class CourierService(BaseService[Courier]):
             CourierRepository(db)
         )
 
+        self.users = UserRepository(db)
         self.zones = ZoneRepository(db)
 
     def create(self, payload: CourierCreate) -> Courier:
-        if self.zones.get_by_id(payload.zone_id) is None:
+
+        zone = self.zones.get_by_id(payload.zone_id)
+
+        if zone is None:
             raise NotFoundError("Delivery zone not found")
 
-        return super().create(payload)
+        email = str(payload.email).strip().lower()
+
+        if self.users.get_by_email(email):
+            raise ConflictError("Email is already registered")
+
+        data = payload.model_dump(
+            exclude={"email", "initial_password"}
+        )
+
+        try:
+            courier = self.repository.create(data)
+
+            user = User(
+                email=email,
+                hashed_password=hash_password(
+                    payload.initial_password
+                ),
+                role=UserRole.LIVREUR,
+                is_active=True
+            )
+
+            self.db.add(user)
+            self.db.flush()
+
+            self.repository.update(
+                courier,
+                {"user_id": user.id}
+            )
+
+            self.db.commit()
+            self.db.refresh(courier)
+
+            return courier
+
+        except IntegrityError as error:
+            self.db.rollback()
+
+            raise ConflictError(
+                "Unable to create courier account"
+            ) from error
+
+        except Exception:
+            self.db.rollback()
+            raise
 
     def update(
         self,
