@@ -16,11 +16,34 @@ class TrackingService:
         self.parcels = ParcelRepository(db)
         self.tracking = TrackingRepository(db)
 
-    def get_parcel_history(self, parcel_id: int):
-        if self.parcels.get_by_id(parcel_id) is None:
+    def get_parcel_history(
+        self,
+        parcel_id: int,
+        user: User
+    ):
+        parcel = self.parcels.get_by_id(parcel_id)
+
+        if parcel is None:
             raise NotFoundError("Parcel not found")
 
+        self._check_access(parcel, user)
+
         return self.tracking.get_by_parcel_id(parcel_id)
+
+
+    def get_history_by_tracking_number(
+        self,
+        tracking_number: str,
+        user: User
+    ):
+        parcel = self.parcels.get_by_tracking_number(tracking_number)
+
+        if parcel is None:
+            raise NotFoundError("Parcel not found")
+
+        self._check_access(parcel, user)
+
+        return self.tracking.get_by_parcel_id(parcel.id)
 
     def get_history_by_tracking_number(
         self,
