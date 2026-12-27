@@ -18,3 +18,12 @@ class BusinessRuleError(AppError):
 class ConflictError(AppError):
     def __init__(self, message: str):
         super().__init__(message, 409)
+
+class UnauthorizedError(AppError):
+    def __init__(self, message: str = "Authentication required"):
+        super().__init__(message, 401)
+
+
+class ForbiddenError(AppError):
+    def __init__(self, message: str = "Permission denied"):
+        super().__init__(message, 403)
