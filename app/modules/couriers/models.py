@@ -20,6 +20,16 @@ class Courier(Base):
         nullable=False
     )
 
+    user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"),
+        unique=True,
+        nullable=True
+    )
+
+    user: Mapped["User | None"] = relationship(
+        back_populates="courier"
+    )
+
     zone: Mapped["Zone"] = relationship(
         back_populates="couriers"
     )
