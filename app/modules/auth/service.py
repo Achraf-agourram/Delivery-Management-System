@@ -82,14 +82,18 @@ class AuthService:
     ) -> TokenResponse:
 
         email = email.strip().lower()
-
         user = self.users.get_by_email(email)
 
-        hashed_password = (
-            user.hashed_password if user else DUMMY_PASSWORD_HASH
+        stored_hash = (
+            user.hashed_password
+            if user is not None
+            else DUMMY_PASSWORD_HASH
         )
 
-        password_valid = verify_password(password, hashed_password)
+        password_valid = verify_password(
+            password,
+            stored_hash
+        )
 
         if user is None or not password_valid:
             raise UnauthorizedError("Invalid email or password")
@@ -106,7 +110,3 @@ class AuthService:
             access_token=access_token,
             expires_in=settings.access_token_expire_minutes * 60
         )
-
-    @property
-    def _dummy_hash(self) -> str:
-        return hash_password("dummy-password-for-timing")
