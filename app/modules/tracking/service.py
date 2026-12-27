@@ -4,6 +4,10 @@ from app.core.exceptions import NotFoundError
 from app.modules.parcels.repository import ParcelRepository
 from app.modules.tracking.repository import TrackingRepository
 
+from app.core.exceptions import ForbiddenError
+from app.modules.auth.enums import UserRole
+from app.modules.auth.models import User
+
 
 class TrackingService:
 
@@ -28,3 +32,24 @@ class TrackingService:
             raise NotFoundError("Parcel not found")
 
         return self.tracking.get_by_parcel_id(parcel.id)
+
+    def _check_access(self, parcel, user: User) -> None:
+
+        if user.role == UserRole.GESTIONNAIRE:
+            return
+
+        if (
+            user.role == UserRole.CLIENT_EXPEDITEUR
+            and user.client is not None
+            and parcel.sender_id == user.client.id
+        ):
+            return
+
+        if (
+            user.role == UserRole.LIVREUR
+            and user.courier is not None
+            and parcel.courier_id == user.courier.id
+        ):
+            return
+
+        raise ForbiddenError("You cannot access this tracking history")
