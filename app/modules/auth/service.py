@@ -20,7 +20,9 @@ from app.modules.auth.repository import UserRepository
 from app.modules.auth.schemas import RegisterRequest, TokenResponse
 
 from app.modules.clients.models import Client
+from app.core.security import password_hash
 
+DUMMY_PASSWORD_HASH = password_hash.hash("dummy-password-for-timing")
 
 class AuthService:
 
@@ -83,10 +85,13 @@ class AuthService:
 
         user = self.users.get_by_email(email)
 
-        if user is None or not verify_password(
-            password,
-            user.hashed_password if user else self._dummy_hash
-        ):
+        hashed_password = (
+            user.hashed_password if user else DUMMY_PASSWORD_HASH
+        )
+
+        password_valid = verify_password(password, hashed_password)
+
+        if user is None or not password_valid:
             raise UnauthorizedError("Invalid email or password")
 
         if not user.is_active:
