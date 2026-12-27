@@ -1,6 +1,7 @@
 from pydantic import Field
 
 from app.common.schemas import BaseSchema, ORMResponse
+from pydantic import EmailStr
 
 
 class CourierCreate(BaseSchema):
@@ -9,6 +10,8 @@ class CourierCreate(BaseSchema):
     phone: str = Field(min_length=4, max_length=30)
     vehicle: str = Field(min_length=1, max_length=100)
     zone_id: int = Field(gt=0)
+    email: EmailStr
+    initial_password: str = Field(min_length=8, max_length=128)
 
 
 class CourierUpdate(BaseSchema):
