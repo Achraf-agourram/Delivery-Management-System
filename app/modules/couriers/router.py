@@ -9,11 +9,16 @@ from app.modules.couriers.schemas import (
     CourierUpdate,
     CourierResponse
 )
+from app.common.dependencies import require_roles
+from app.modules.auth.enums import UserRole
 
 
 router = APIRouter(
     prefix="/couriers",
-    tags=["Couriers"]
+    tags=["Couriers"],
+    dependencies=[
+        Depends(require_roles(UserRole.GESTIONNAIRE))
+    ]
 )
 
 

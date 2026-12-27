@@ -10,10 +10,15 @@ from app.modules.clients.schemas import (
     ClientResponse
 )
 
+from app.common.dependencies import require_roles
+from app.modules.auth.enums import UserRole
 
 router = APIRouter(
     prefix="/clients",
-    tags=["Clients"]
+    tags=["Clients"],
+    dependencies=[
+        Depends(require_roles(UserRole.GESTIONNAIRE))
+    ]
 )
 
 

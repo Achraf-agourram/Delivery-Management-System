@@ -9,11 +9,15 @@ from app.modules.zones.schemas import (
     ZoneUpdate,
     ZoneResponse
 )
-
+from app.common.dependencies import require_roles
+from app.modules.auth.enums import UserRole
 
 router = APIRouter(
     prefix="/zones",
-    tags=["Zones"]
+    tags=["Zones"],
+    dependencies=[
+        Depends(require_roles(UserRole.GESTIONNAIRE))
+    ]
 )
 
 

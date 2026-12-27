@@ -9,7 +9,8 @@ from app.modules.recipients.schemas import (
     RecipientUpdate,
     RecipientResponse
 )
-
+from app.common.dependencies import require_roles
+from app.modules.auth.enums import UserRole
 
 router = APIRouter(
     prefix="/recipients",
@@ -26,7 +27,15 @@ def get_service(
 @router.post(
     "",
     response_model=RecipientResponse,
-    status_code=status.HTTP_201_CREATED
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[
+        Depends(
+            require_roles(
+                UserRole.GESTIONNAIRE,
+                UserRole.CLIENT_EXPEDITEUR
+            )
+        )
+    ]
 )
 def create_recipient(
     payload: RecipientCreate,
@@ -37,7 +46,10 @@ def create_recipient(
 
 @router.get(
     "",
-    response_model=PageResponse[RecipientResponse]
+    response_model=PageResponse[RecipientResponse],
+    dependencies=[
+        Depends(require_roles(UserRole.GESTIONNAIRE))
+    ]
 )
 def get_recipients(
     skip: int = Query(0, ge=0),
@@ -60,7 +72,10 @@ def get_recipients(
 
 @router.get(
     "/{recipient_id}",
-    response_model=RecipientResponse
+    response_model=RecipientResponse,
+    dependencies=[
+        Depends(require_roles(UserRole.GESTIONNAIRE))
+    ]
 )
 def get_recipient(
     recipient_id: int,
@@ -71,7 +86,10 @@ def get_recipient(
 
 @router.patch(
     "/{recipient_id}",
-    response_model=RecipientResponse
+    response_model=RecipientResponse,
+    dependencies=[
+        Depends(require_roles(UserRole.GESTIONNAIRE))
+    ]
 )
 def update_recipient(
     recipient_id: int,
@@ -83,7 +101,10 @@ def update_recipient(
 
 @router.delete(
     "/{recipient_id}",
-    status_code=status.HTTP_204_NO_CONTENT
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[
+        Depends(require_roles(UserRole.GESTIONNAIRE))
+    ]
 )
 def delete_recipient(
     recipient_id: int,
