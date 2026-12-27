@@ -31,6 +31,8 @@ class ParcelRepository(BaseRepository[Parcel]):
         keyword: str | None = None,
         sort_by: str = "created_at",
         sort_order: str = "desc",
+        sender_id: int | None = None,
+        courier_id: int | None = None,
         skip: int = 0,
         limit: int = 20
     ) -> tuple[list[Parcel], int]:
@@ -52,6 +54,16 @@ class ParcelRepository(BaseRepository[Parcel]):
 
         if priority is not None:
             statement = statement.where(Parcel.priority == priority)
+
+        if sender_id is not None:
+            statement = statement.where(
+                Parcel.sender_id == sender_id
+            )
+
+        if courier_id is not None:
+            statement = statement.where(
+                Parcel.courier_id == courier_id
+            )
 
         if keyword:
             pattern = f"%{keyword.strip()}%"

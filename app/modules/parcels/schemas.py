@@ -14,7 +14,6 @@ class ParcelCreate(BaseSchema):
     priority: ParcelPriority = ParcelPriority.MEDIUM
     destination_city: str = Field(min_length=1, max_length=100)
 
-    sender_id: int = Field(gt=0)
     recipient_id: int = Field(gt=0)
     zone_id: int = Field(gt=0)
 
