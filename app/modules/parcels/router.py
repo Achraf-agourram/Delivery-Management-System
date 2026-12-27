@@ -24,6 +24,9 @@ from app.modules.parcels.schemas import (
     ParcelStatusUpdate,
     ParcelResponse
 )
+from app.common.dependencies import require_roles
+from app.modules.auth.enums import UserRole
+from app.modules.auth.models import User
 
 
 router = APIRouter(
@@ -52,14 +55,39 @@ def get_service(db: Session = Depends(get_db)) -> ParcelService:
 )
 def create_parcel(
     payload: ParcelCreate,
+    sender_id: int | None = Query(default=None, gt=0),
+    current_user: User = Depends(
+        require_roles(
+            UserRole.GESTIONNAIRE,
+            UserRole.CLIENT_EXPEDITEUR
+        )
+    ),
     service: ParcelService = Depends(get_service)
 ):
-    return service.create(payload)
+
+    if current_user.role == UserRole.CLIENT_EXPEDITEUR:
+
+        if current_user.client is None:
+            raise HTTPException(
+                status_code=403,
+                detail="Client profile not found"
+            )
+
+        sender_id = current_user.client.id
+
+    elif sender_id is None:
+        raise HTTPException(
+            status_code=422,
+            detail="Managers must specify a sender_id"
+        )
+
+    return service.create(payload, sender_id)
 
 
 @router.get(
     "",
-    response_model=PageResponse[ParcelResponse]
+    response_model=PageResponse[ParcelResponse],
+    
 )
 def get_parcels(
     skip: int = Query(0, ge=0),
@@ -78,9 +106,17 @@ def get_parcels(
         "priority"
     ] = "created_at",
     sort_order: Literal["asc", "desc"] = "desc",
-    service: ParcelService = Depends(get_service)
+    service: ParcelService = Depends(get_service),
+    current_user: User = Depends(
+        require_roles(
+            UserRole.GESTIONNAIRE,
+            UserRole.LIVREUR,
+            UserRole.CLIENT_EXPEDITEUR
+        )
+    )
 ):
     items, total = service.get_filtered(
+        user=current_user,
         keyword=keyword,
         status=status_filter,
         zone_id=zone_id,
@@ -106,7 +142,14 @@ def get_parcels(
 )
 def get_parcel_by_tracking_number(
     tracking_number: str,
-    service: ParcelService = Depends(get_service)
+    service: ParcelService = Depends(get_service),
+    current_user: User = Depends(
+        require_roles(
+            UserRole.GESTIONNAIRE,
+            UserRole.LIVREUR,
+            UserRole.CLIENT_EXPEDITEUR
+        )
+    )
 ):
     return service.get_by_tracking_number(tracking_number)
 
@@ -117,14 +160,24 @@ def get_parcel_by_tracking_number(
 )
 def get_parcel(
     parcel_id: int,
+    current_user: User = Depends(
+        require_roles(
+            UserRole.GESTIONNAIRE,
+            UserRole.LIVREUR,
+            UserRole.CLIENT_EXPEDITEUR
+        )
+    ),
     service: ParcelService = Depends(get_service)
 ):
-    return service.get_by_id(parcel_id)
+    return service.get_for_user(parcel_id, current_user)
 
 
 @router.patch(
     "/{parcel_id}",
-    response_model=ParcelResponse
+    response_model=ParcelResponse,
+    dependencies=[
+        Depends(require_roles(UserRole.GESTIONNAIRE))
+    ]
 )
 def update_parcel(
     parcel_id: int,
@@ -136,31 +189,53 @@ def update_parcel(
 
 @router.patch(
     "/{parcel_id}/assign-courier",
-    response_model=ParcelResponse
+    response_model=ParcelResponse,
+    dependencies=[
+        Depends(require_roles(UserRole.GESTIONNAIRE))
+    ]
 )
 def assign_courier(
     parcel_id: int,
     payload: ParcelAssignCourier,
+    current_user: User = Depends(
+        require_roles(UserRole.GESTIONNAIRE)
+    ),
     service: ParcelService = Depends(get_service)
 ):
     return service.assign_courier(
         parcel_id,
-        payload.courier_id
+        payload.courier_id,
+        current_user
     )
 
 
 @router.patch(
     "/{parcel_id}/status",
-    response_model=ParcelResponse
+    response_model=ParcelResponse,
+    dependencies=[
+        Depends(
+            require_roles(
+                UserRole.GESTIONNAIRE,
+                UserRole.LIVREUR
+            )
+        )
+    ]
 )
 def update_parcel_status(
     parcel_id: int,
     payload: ParcelStatusUpdate,
+    current_user: User = Depends(
+        require_roles(
+            UserRole.GESTIONNAIRE,
+            UserRole.LIVREUR
+        )
+    ),
     service: ParcelService = Depends(get_service)
 ):
     return service.update_status(
         parcel_id,
         payload.status,
+        current_user,
         payload.comment
     )
 
@@ -172,7 +247,13 @@ def update_parcel_status(
 async def upload_delivery_proof(
     parcel_id: int,
     file: UploadFile = File(...),
-    service: ParcelService = Depends(get_service)
+    service: ParcelService = Depends(get_service),
+    current_user: User = Depends(
+        require_roles(
+            UserRole.GESTIONNAIRE,
+            UserRole.LIVREUR
+        )
+    )
 ):
     parcel = service.get_by_id(parcel_id)
 
@@ -215,7 +296,8 @@ async def upload_delivery_proof(
     try:
         return service.set_delivery_proof(
             parcel_id,
-            str(file_path)
+            str(file_path),
+            current_user
         )
     except Exception:
         file_path.unlink(missing_ok=True)
