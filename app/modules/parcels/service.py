@@ -232,8 +232,13 @@ class ParcelService:
         comment: str | None = None
     ) -> Parcel:
 
+        parcel = self._get_parcel(parcel_id)
+
         if user.role == UserRole.LIVREUR:
-            if user.courier is None or parcel.courier_id != user.courier.id:
+            if (
+                user.courier is None
+                or parcel.courier_id != user.courier.id
+            ):
                 raise ForbiddenError(
                     "You can only update parcels assigned to you"
                 )
@@ -243,14 +248,21 @@ class ParcelService:
                 "You cannot update parcel statuses"
             )
 
-        parcel = self._get_parcel(parcel_id)
-
-        allowed = self.ALLOWED_TRANSITIONS[parcel.status]
+        allowed = self.ALLOWED_TRANSITIONS.get(parcel.status, set())
 
         if new_status not in allowed:
             raise BusinessRuleError(
                 f"Cannot change status from {parcel.status.value} "
                 f"to {new_status.value}"
+            )
+
+        if new_status in {
+            ParcelStatus.COLLECTED,
+            ParcelStatus.OUT_FOR_DELIVERY,
+            ParcelStatus.DELIVERED
+        } and parcel.courier_id is None:
+            raise BusinessRuleError(
+                "A courier must be assigned before this status transition"
             )
 
         if new_status == ParcelStatus.DELIVERED:
